@@ -1,0 +1,69 @@
+
+name: 'Codex Action'
+description: 'Leverage OpenAI Codex to execute prompts on codebase, create branches, and open pull requests.'
+inputs:
+  openai_api_key:
+    description: 'Your OpenAI API key.'
+    required: true
+  codex_model:
+    description: 'The Codex model to use (e.g., codex-1, codex-1-mini).'
+    required: true
+  prompt:
+    description: 'The prompt to execute on the codebase.'
+    required: true
+  base_branch:
+    description: 'The base branch to create the new branch from. Defaults to main.'
+    required: false
+    default: 'main'
+  new_branch_prefix:
+    description: 'A prefix for the new branch name. Defaults to codex-.'
+    required: false
+    default: 'codex-'
+  pr_title:
+    description: 'The title for the pull request.'
+    required: true
+  pr_body:
+    description: 'The body for the pull request.'
+    required: false
+    default: 'Automated changes by Codex Action.'
+  target_files:
+    description: 'A glob pattern or comma-separated list of files to include in the prompt context. Defaults to all files in the repository.'
+    required: false
+    default: '**/*'
+outputs:
+  new_branch_name:
+    description: 'The name of the newly created branch.'
+  pull_request_url:
+    description: 'The URL of the created pull request.'
+runs:
+  using: 'composite'
+  steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0 # Fetch all history for branch creation
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.x'
+
+    - name: Install dependencies
+      shell: bash
+      run: pip install openai PyGithub
+
+    - name: Run Codex script
+      shell: bash
+      run: python ${{ github.action_path }}/codex_script.py
+      env:
+        OPENAI_API_KEY: ${{ inputs.openai_api_key }}
+        CODEX_MODEL: ${{ inputs.codex_model }}
+        PROMPT: ${{ inputs.prompt }}
+        BASE_BRANCH: ${{ inputs.base_branch }}
+        NEW_BRANCH_PREFIX: ${{ inputs.new_branch_prefix }}
+        PR_TITLE: ${{ inputs.pr_title }}
+        PR_BODY: ${{ inputs.pr_body }}
+        TARGET_FILES: ${{ inputs.target_files }}
+        GITHUB_TOKEN: ${{ github.token }}
+
+
